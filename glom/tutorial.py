@@ -1,5 +1,4 @@
-"""\
-
+"""
 .. note::
 
    glom's tutorial is a runnable module, feel free to run ``pip
@@ -437,16 +436,12 @@ from collections import OrderedDict
 from pprint import pprint
 import attr
 from attr import Factory
-
 from glom import glom, Coalesce
-
 _email_autoincrement = lambda c=count(1): next(c)
 _contact_autoincrement = lambda c=count(1): next(c)
 
-
 def _default_email(contact):
-    return contact.emails[0] if contact.emails else None
-
+    pass
 
 @attr.s
 class ContactManager:
@@ -454,60 +449,39 @@ class ContactManager:
     OrderedDict instead of a database. Those familiar with Django and
     SQLAlchemy will recognize the pattern being sketched here.
     """
+
     def all(self):
-        return list(CONTACTS.values())
+        pass
 
     def save(self, contact):
-        CONTACTS[contact.id] = contact
+        pass
 
     def get(self, contact_id):
-        return CONTACTS.get(contact_id)
-
-
+        pass
 
 @attr.s
 class Contact:
     id = attr.ib(Factory(_contact_autoincrement), init=False)
     name = attr.ib('')
     pref_name = attr.ib('')
-
     emails = attr.ib(Factory(list))
     primary_email = attr.ib(Factory(_default_email, takes_self=True))
-
     company = attr.ib('')
     location = attr.ib('')
     add_date = attr.ib(Factory(datetime.datetime.now))
-
-    # The next two parts are part of the Django-esque Manager pattern,
-    # mentioned in the ContactManager docstring
     objects = ContactManager()
 
     def save(self):
-        self.objects.save(self)
-
+        pass
 
 @attr.s
 class Email:
     id = attr.ib(Factory(_email_autoincrement), init=False)
     email = attr.ib('')
     email_type = attr.ib('personal')
-
-
 CONTACTS = OrderedDict()
 _add = ContactManager().save
-
-_add(Contact('Kurt',
-             emails=[Email('kurt@example.com')],
-             location='Mountain View'))
-
-_add(Contact('Sean',
-             emails=[Email('seanboy@example.com')],
-             location='San Jose',
-             company='D & D Mastering'))
-
-_add(Contact('Matt',
-             emails=[Email('mixtape@homemakelabs.com', email_type='work'),
-                     Email('matt@example.com')],
-             company='HomeMake Labs'))
-
+_add(Contact('Kurt', emails=[Email('kurt@example.com')], location='Mountain View'))
+_add(Contact('Sean', emails=[Email('seanboy@example.com')], location='San Jose', company='D & D Mastering'))
+_add(Contact('Matt', emails=[Email('mixtape@homemakelabs.com', email_type='work'), Email('matt@example.com')], company='HomeMake Labs'))
 _add(Contact('Julian', location='Sunnyvale Trailer Park'))

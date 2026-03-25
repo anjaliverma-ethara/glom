@@ -1,26 +1,19 @@
 import operator
 import itertools
 from pprint import pprint
-
 from boltons.typeutils import make_sentinel
-
 from .core import T, glom, GlomError, format_invocation, bbrepr, UnregisteredTarget, MODE
 from .grouping import GROUP, target_iter, ACC_TREE, CUR_AGG
-
 _MISSING = make_sentinel('_MISSING')
-
-
 try:
     basestring
 except NameError:
     basestring = str
 
-
 class FoldError(GlomError):
     """Error raised when Fold() is called on non-iterable
     targets, and possibly other uses in the future."""
     pass
-
 
 class Fold:
     """The `Fold` specifier type is glom's building block for reducing
@@ -54,47 +47,24 @@ class Fold:
     :class:`~glom.Sum` are subtypes with more convenient defaults for
     day-to-day use.
     """
+
     def __init__(self, subspec, init, op=operator.iadd):
         self.subspec = subspec
         self.init = init
         self.op = op
         if not callable(op):
-            raise TypeError('expected callable for %s op param, not: %r' %
-                            (self.__class__.__name__, op))
+            raise TypeError('expected callable for %s op param, not: %r' % (self.__class__.__name__, op))
         if not callable(init):
-            raise TypeError('expected callable for %s init param, not: %r' %
-                            (self.__class__.__name__, init))
+            raise TypeError('expected callable for %s init param, not: %r' % (self.__class__.__name__, init))
 
     def glomit(self, target, scope):
-        is_agg = False
-        if scope[MODE] is GROUP and scope.get(CUR_AGG) is None:
-            scope[CUR_AGG] = self
-            is_agg = True
-
-        if self.subspec is not T:
-            target = scope[glom](target, self.subspec, scope)
-
-        if is_agg:
-            return self._agg(target, scope[ACC_TREE])
-        try:
-            return self._fold(target_iter(target, scope))
-        except UnregisteredTarget as ut:
-            raise FoldError('can only %s on iterable targets, not %s type (%s)'
-                            % (self.__class__.__name__, type(target).__name__, ut))
+        pass
 
     def _fold(self, iterator):
-        ret, op = self.init(), self.op
-
-        for v in iterator:
-            ret = op(ret, v)
-
-        return ret
+        pass
 
     def _agg(self, target, tree):
-        if self not in tree:
-            tree[self] = self.init()
-        tree[self] = self.op(tree[self], target)
-        return tree[self]
+        pass
 
     def __repr__(self):
         cn = self.__class__.__name__
@@ -102,7 +72,6 @@ class Fold:
         if self.op is not operator.iadd:
             kwargs['op'] = self.op
         return format_invocation(cn, (self.subspec,), kwargs, repr=bbrepr)
-
 
 class Sum(Fold):
     """The `Sum` specifier type is used to aggregate integers and other
@@ -122,6 +91,7 @@ class Sum(Fold):
     spec. For other objects, see the :class:`Fold` specifier type.
 
     """
+
     def __init__(self, subspec=T, init=int):
         super().__init__(subspec=subspec, init=init, op=operator.iadd)
 
@@ -130,7 +100,6 @@ class Sum(Fold):
         args = () if self.subspec is T else (self.subspec,)
         kwargs = {'init': self.init} if self.init is not int else {}
         return format_invocation(cn, args, kwargs, repr=bbrepr)
-
 
 class Count(Fold):
     """
@@ -142,12 +111,10 @@ class Count(Fold):
     __slots__ = ()
 
     def __init__(self):
-        super().__init__(
-            subspec=T, init=int, op=lambda cur, val: cur + 1)
+        super().__init__(subspec=T, init=int, op=lambda cur, val: cur + 1)
 
     def __repr__(self):
         return '%s()' % self.__class__.__name__
-
 
 class Flatten(Fold):
     """The `Flatten` specifier type is used to combine iterables. By
@@ -162,6 +129,7 @@ class Flatten(Fold):
     instead of a list. Use this to avoid making extra lists and other
     collections during intermediate processing steps.
     """
+
     def __init__(self, subspec=T, init=list):
         if init == 'lazy':
             self.lazy = True
@@ -171,9 +139,7 @@ class Flatten(Fold):
         super().__init__(subspec=subspec, init=init, op=operator.iadd)
 
     def _fold(self, iterator):
-        if self.lazy:
-            return itertools.chain.from_iterable(iterator)
-        return super()._fold(iterator)
+        pass
 
     def __repr__(self):
         cn = self.__class__.__name__
@@ -184,7 +150,6 @@ class Flatten(Fold):
         elif self.init is not list:
             kwargs['init'] = self.init
         return format_invocation(cn, args, kwargs, repr=bbrepr)
-
 
 def flatten(target, **kwargs):
     """At its most basic, ``flatten()`` turns an iterable of iterables
@@ -246,22 +211,7 @@ def flatten(target, **kwargs):
     :class:`Fold`.
 
     """
-    subspec = kwargs.pop('spec', T)
-    init = kwargs.pop('init', list)
-    levels = kwargs.pop('levels', 1)
-    if kwargs:
-        raise TypeError('unexpected keyword args: %r' % sorted(kwargs.keys()))
-
-    if levels == 0:
-        return target
-    if levels < 0:
-        raise ValueError('expected levels >= 0, not %r' % levels)
-    spec = (subspec,)
-    spec += (Flatten(init="lazy"),) * (levels - 1)
-    spec += (Flatten(init=init),)
-
-    return glom(target, spec)
-
+    pass
 
 class Merge(Fold):
     """By default, Merge turns an iterable of mappings into a single,
@@ -288,6 +238,7 @@ class Merge(Fold):
        the *init* parameter, none of the target values are modified.
 
     """
+
     def __init__(self, subspec=T, init=dict, op=None):
         if op is None:
             op = 'update'
@@ -295,29 +246,14 @@ class Merge(Fold):
             test_init = init()
             op = getattr(type(test_init), op, None)
         if not callable(op):
-            raise ValueError('expected callable "op" arg or an "init" with an .update()'
-                             ' method not %r and %r' % (op, init))
+            raise ValueError('expected callable "op" arg or an "init" with an .update() method not %r and %r' % (op, init))
         super().__init__(subspec=subspec, init=init, op=op)
 
     def _fold(self, iterator):
-        # the difference here is that ret is mutated in-place, the
-        # variable not being reassigned, as in base Fold.
-        ret, op = self.init(), self.op
-
-        for v in iterator:
-            op(ret, v)
-
-        return ret
-
+        pass
 
     def _agg(self, target, tree):
-        if self not in tree:
-            acc = tree[self] = self.init()
-        else:
-            acc = tree[self]
-        self.op(acc, target)
-        return acc
-
+        pass
 
 def merge(target, **kwargs):
     """By default, ``merge()`` turns an iterable of mappings into a
@@ -339,10 +275,4 @@ def merge(target, **kwargs):
     spec.
 
     """
-    subspec = kwargs.pop('spec', T)
-    init = kwargs.pop('init', dict)
-    op = kwargs.pop('op', None)
-    if kwargs:
-        raise TypeError('unexpected keyword args: %r' % sorted(kwargs.keys()))
-    spec = Merge(subspec, init, op)
-    return glom(target, spec)
+    pass
